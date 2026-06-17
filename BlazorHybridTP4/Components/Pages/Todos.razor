@@ -1,0 +1,311 @@
+@page "/todos"
+@rendermode InteractiveServer
+@inject ITodoService TodoService
+
+<PageTitle>Tareas - Blazor Hybrid TP4</PageTitle>
+
+<div class="page-container">
+    <!-- ── Encabezado ──────────────────────────────────────── -->
+    <div class="page-header todos-header">
+        <div class="page-header-left">
+            <h1>✅ Tareas</h1>
+            <p>Gestión de tareas (Todos) — <code>https://jsonplaceholder.typicode.com/todos</code></p>
+        </div>
+        <button class="btn btn-primary" @onclick="MostrarFormularioCrear">
+            ➕ Nueva Tarea
+        </button>
+    </div>
+
+    <!-- ── Alertas ─────────────────────────────────────────── -->
+    @if (!string.IsNullOrEmpty(mensajeExito))
+    {
+        <div class="alert alert-success">✅ @mensajeExito</div>
+    }
+    @if (!string.IsNullOrEmpty(mensajeError))
+    {
+        <div class="alert alert-error">❌ @mensajeError</div>
+    }
+
+    <!-- ── Documentación de endpoints ─────────────────────── -->
+    <div class="endpoint-doc">
+        <strong>Endpoints consumidos en esta página:</strong>
+        <div class="endpoint-badges">
+            <span class="badge get">GET</span><code>/todos</code>
+            <span class="badge get">GET</span><code>/todos/{id}</code>
+            <span class="badge post">POST</span><code>/todos</code>
+            <span class="badge put">PUT</span><code>/todos/{id}</code>
+            <span class="badge delete">DELETE</span><code>/todos/{id}</code>
+        </div>
+    </div>
+
+    <!-- ── Filtros ─────────────────────────────────────────── -->
+    <div class="filter-bar">
+        <button class="filter-btn @(filtro == "todos" ? "active" : "")" @onclick='() => FiltrarTareas("todos")'>
+            Todas (@tareas.Count)
+        </button>
+        <button class="filter-btn @(filtro == "pendientes" ? "active" : "")" @onclick='() => FiltrarTareas("pendientes")'>
+            Pendientes (@tareas.Count(t => !t.Completed))
+        </button>
+        <button class="filter-btn @(filtro == "completadas" ? "active" : "")" @onclick='() => FiltrarTareas("completadas")'>
+            Completadas (@tareas.Count(t => t.Completed))
+        </button>
+    </div>
+
+    <!-- ── Modal Crear / Editar ────────────────────────────── -->
+    @if (mostrarFormulario)
+    {
+        <div class="modal-overlay" @onclick="CerrarFormulario">
+            <div class="modal modal-sm" @onclick:stopPropagation>
+                <div class="modal-header">
+                    <h3>@(modoEdicion ? "✏️ Editar Tarea" : "➕ Nueva Tarea")</h3>
+                    <button class="btn-close" @onclick="CerrarFormulario">✕</button>
+                </div>
+                <div class="modal-body">
+                    @if (modoEdicion)
+                    {
+                        <div class="form-group">
+                            <label>ID</label>
+                            <input type="number" class="form-control" value="@tareaActual.Id" disabled />
+                        </div>
+                    }
+                    <div class="form-group">
+                        <label>User ID *</label>
+                        <input type="number" class="form-control" @bind="tareaActual.UserId" min="1" max="10" />
+                    </div>
+                    <div class="form-group">
+                        <label>Título de la tarea *</label>
+                        <input type="text" class="form-control" @bind="tareaActual.Title" placeholder="Descripción de la tarea..." />
+                    </div>
+                    <div class="form-group form-check">
+                        <input type="checkbox" id="completada" @bind="tareaActual.Completed" />
+                        <label for="completada">Tarea completada</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CerrarFormulario">Cancelar</button>
+                    <button class="btn btn-primary" @onclick="GuardarTarea" disabled="@guardando">
+                        @if (guardando)
+                        { <span>⏳ Guardando...</span> }
+                        else
+                        { <span>@(modoEdicion ? "💾 Actualizar" : "✅ Crear")</span> }
+                    </button>
+                </div>
+                <div class="modal-http-info">
+                    <span class="badge @(modoEdicion ? "put" : "post")">
+                        @(modoEdicion ? "PUT" : "POST")
+                    </span>
+                    <code>@(modoEdicion ? $"/todos/{tareaActual.Id}" : "/todos")</code>
+                    <span class="http-note">— @(modoEdicion ? "Actualización completa del recurso" : "Creación de nuevo recurso")</span>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ── Lista de tareas ─────────────────────────────────── -->
+    @if (cargando)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>Cargando tareas... <small>(GET /todos)</small></p>
+        </div>
+    }
+    else if (!TareasFiltradas().Any())
+    {
+        <div class="empty-state">
+            <p>No hay tareas disponibles.</p>
+        </div>
+    }
+    else
+    {
+        <div class="todo-list">
+            @foreach (var todo in TareasFiltradas().Take(50))
+            {
+                <div class="todo-item @(todo.Completed ? "completed" : "pending")">
+                    <div class="todo-status">
+                        @if (todo.Completed)
+                        { <span class="status-icon done">✓</span> }
+                        else
+                        { <span class="status-icon pending-icon">○</span> }
+                    </div>
+                    <div class="todo-content">
+                        <span class="todo-id">#@todo.Id</span>
+                        <span class="todo-title">@todo.Title</span>
+                        <span class="todo-user">User @todo.UserId</span>
+                    </div>
+                    <div class="todo-badge">
+                        <span class="@(todo.Completed ? "badge-done" : "badge-pending")">
+                            @(todo.Completed ? "Completada" : "Pendiente")
+                        </span>
+                    </div>
+                    <div class="item-actions">
+                        <button class="btn btn-sm btn-warning" @onclick="() => MostrarFormularioEditar(todo)">
+                            ✏️
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => ConfirmarEliminar(todo)">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            }
+            @if (TareasFiltradas().Count() > 50)
+            {
+                <p class="text-muted text-center">Mostrando 50 de @TareasFiltradas().Count() tareas.</p>
+            }
+        </div>
+    }
+
+    <!-- ── Confirmación de eliminación ────────────────────── -->
+    @if (tareaAEliminar != null)
+    {
+        <div class="modal-overlay" @onclick="CancelarEliminacion">
+            <div class="modal modal-sm" @onclick:stopPropagation>
+                <div class="modal-header danger">
+                    <h3>🗑️ Confirmar eliminación</h3>
+                </div>
+                <div class="modal-body">
+                    <p>¿Está seguro que desea eliminar la tarea <strong>#@tareaAEliminar.Id</strong>?</p>
+                    <p class="text-muted"><em>"@tareaAEliminar.Title"</em></p>
+                    <div class="http-info-inline">
+                        <span class="badge delete">DELETE</span>
+                        <code>/todos/@tareaAEliminar.Id</code>
+                        <span class="http-note">— Status esperado: 200 OK</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CancelarEliminacion">Cancelar</button>
+                    <button class="btn btn-danger" @onclick="EliminarTarea" disabled="@eliminando">
+                        @(eliminando ? "⏳ Eliminando..." : "🗑️ Eliminar")
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Todo> tareas = new();
+    private bool cargando = true;
+    private bool mostrarFormulario = false;
+    private bool modoEdicion = false;
+    private bool guardando = false;
+    private bool eliminando = false;
+    private Todo tareaActual = new();
+    private Todo? tareaAEliminar;
+    private string filtro = "todos";
+    private string mensajeExito = string.Empty;
+    private string mensajeError = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // GET /todos
+        await CargarTareas();
+    }
+
+    private async Task CargarTareas()
+    {
+        cargando = true;
+        tareas = await TodoService.GetAllAsync();
+        cargando = false;
+    }
+
+    private IEnumerable<Todo> TareasFiltradas() => filtro switch
+    {
+        "pendientes"  => tareas.Where(t => !t.Completed),
+        "completadas" => tareas.Where(t => t.Completed),
+        _             => tareas
+    };
+
+    private void FiltrarTareas(string nuevoFiltro) => filtro = nuevoFiltro;
+
+    private void MostrarFormularioCrear()
+    {
+        tareaActual = new Todo { UserId = 1 };
+        modoEdicion = false;
+        mostrarFormulario = true;
+        LimpiarMensajes();
+    }
+
+    private void MostrarFormularioEditar(Todo todo)
+    {
+        tareaActual = new Todo { Id = todo.Id, UserId = todo.UserId, Title = todo.Title, Completed = todo.Completed };
+        modoEdicion = true;
+        mostrarFormulario = true;
+        LimpiarMensajes();
+    }
+
+    private async Task GuardarTarea()
+    {
+        if (string.IsNullOrWhiteSpace(tareaActual.Title))
+        {
+            mensajeError = "El título de la tarea es obligatorio.";
+            return;
+        }
+
+        guardando = true;
+        LimpiarMensajes();
+
+        if (modoEdicion)
+        {
+            // PUT /todos/{id}
+            var resultado = await TodoService.UpdateAsync(tareaActual.Id, tareaActual);
+            if (resultado != null)
+            {
+                mensajeExito = $"Tarea #{resultado.Id} actualizada. (PUT /todos/{resultado.Id} → 200 OK)";
+                var idx = tareas.FindIndex(t => t.Id == resultado.Id);
+                if (idx >= 0) tareas[idx] = resultado;
+            }
+            else
+            {
+                mensajeError = "Error al actualizar la tarea.";
+            }
+        }
+        else
+        {
+            // POST /todos
+            var resultado = await TodoService.CreateAsync(tareaActual);
+            if (resultado != null)
+            {
+                mensajeExito = $"Tarea creada con ID #{resultado.Id}. (POST /todos → 201 Created)";
+                tareas.Insert(0, resultado);
+            }
+            else
+            {
+                mensajeError = "Error al crear la tarea.";
+            }
+        }
+
+        guardando = false;
+        mostrarFormulario = false;
+    }
+
+    private void ConfirmarEliminar(Todo todo)
+    {
+        tareaAEliminar = todo;
+        LimpiarMensajes();
+    }
+
+    private async Task EliminarTarea()
+    {
+        if (tareaAEliminar == null) return;
+        eliminando = true;
+
+        // DELETE /todos/{id}
+        var ok = await TodoService.DeleteAsync(tareaAEliminar.Id);
+        if (ok)
+        {
+            mensajeExito = $"Tarea #{tareaAEliminar.Id} eliminada. (DELETE /todos/{tareaAEliminar.Id} → 200 OK)";
+            tareas.RemoveAll(t => t.Id == tareaAEliminar.Id);
+        }
+        else
+        {
+            mensajeError = "Error al eliminar la tarea.";
+        }
+
+        eliminando = false;
+        tareaAEliminar = null;
+    }
+
+    private void CancelarEliminacion() => tareaAEliminar = null;
+    private void CerrarFormulario() => mostrarFormulario = false;
+    private void LimpiarMensajes() { mensajeExito = string.Empty; mensajeError = string.Empty; }
+}

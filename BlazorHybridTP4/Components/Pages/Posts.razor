@@ -1,0 +1,292 @@
+@page "/posts"
+@rendermode InteractiveServer
+@inject IPostService PostService
+
+<PageTitle>Posts - Blazor Hybrid TP4</PageTitle>
+
+<div class="page-container">
+    <!-- ── Encabezado ──────────────────────────────────────── -->
+    <div class="page-header posts-header">
+        <div class="page-header-left">
+            <h1>📝 Posts</h1>
+            <p>Gestión de publicaciones — <code>https://jsonplaceholder.typicode.com/posts</code></p>
+        </div>
+        <button class="btn btn-primary" @onclick="MostrarFormularioCrear">
+            ➕ Nuevo Post
+        </button>
+    </div>
+
+    <!-- ── Alertas ─────────────────────────────────────────── -->
+    @if (!string.IsNullOrEmpty(mensajeExito))
+    {
+        <div class="alert alert-success">✅ @mensajeExito</div>
+    }
+    @if (!string.IsNullOrEmpty(mensajeError))
+    {
+        <div class="alert alert-error">❌ @mensajeError</div>
+    }
+
+    <!-- ── Documentación de endpoints ─────────────────────── -->
+    <div class="endpoint-doc">
+        <strong>Endpoints consumidos en esta página:</strong>
+        <div class="endpoint-badges">
+            <span class="badge get">GET</span><code>/posts</code>
+            <span class="badge get">GET</span><code>/posts/{id}</code>
+            <span class="badge post">POST</span><code>/posts</code>
+            <span class="badge put">PUT</span><code>/posts/{id}</code>
+            <span class="badge delete">DELETE</span><code>/posts/{id}</code>
+        </div>
+    </div>
+
+    <!-- ── Modal Crear / Editar ────────────────────────────── -->
+    @if (mostrarFormulario)
+    {
+        <div class="modal-overlay" @onclick="CerrarFormulario">
+            <div class="modal" @onclick:stopPropagation>
+                <div class="modal-header">
+                    <h3>@(modoEdicion ? "✏️ Editar Post" : "➕ Nuevo Post")</h3>
+                    <button class="btn-close" @onclick="CerrarFormulario">✕</button>
+                </div>
+                <div class="modal-body">
+                    @if (modoEdicion)
+                    {
+                        <div class="form-group">
+                            <label>ID</label>
+                            <input type="number" class="form-control" value="@postActual.Id" disabled />
+                        </div>
+                    }
+                    <div class="form-group">
+                        <label>User ID *</label>
+                        <input type="number" class="form-control" @bind="postActual.UserId" min="1" max="10" />
+                    </div>
+                    <div class="form-group">
+                        <label>Título *</label>
+                        <input type="text" class="form-control" @bind="postActual.Title" placeholder="Ingrese el título..." />
+                    </div>
+                    <div class="form-group">
+                        <label>Contenido *</label>
+                        <textarea class="form-control" rows="4" @bind="postActual.Body" placeholder="Ingrese el contenido..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CerrarFormulario">Cancelar</button>
+                    <button class="btn btn-primary" @onclick="GuardarPost" disabled="@guardando">
+                        @if (guardando)
+                        { <span>⏳ Guardando...</span> }
+                        else
+                        { <span>@(modoEdicion ? "💾 Actualizar" : "✅ Crear")</span> }
+                    </button>
+                </div>
+                <!-- Info del método HTTP que se usará -->
+                <div class="modal-http-info">
+                    <span class="badge @(modoEdicion ? "put" : "post")">
+                        @(modoEdicion ? "PUT" : "POST")
+                    </span>
+                    <code>@(modoEdicion ? $"/posts/{postActual.Id}" : "/posts")</code>
+                    <span class="http-note">— @(modoEdicion ? "Actualización completa del recurso" : "Creación de nuevo recurso")</span>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ── Lista de posts ──────────────────────────────────── -->
+    @if (cargando)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>Cargando posts... <small>(GET /posts)</small></p>
+        </div>
+    }
+    else if (posts.Count == 0)
+    {
+        <div class="empty-state">
+            <p>No hay posts disponibles.</p>
+        </div>
+    }
+    else
+    {
+        <div class="items-grid">
+            @foreach (var post in posts)
+            {
+                <div class="item-card">
+                    <div class="item-card-header">
+                        <span class="item-id">#@post.Id</span>
+                        <span class="item-userid">User @post.UserId</span>
+                    </div>
+                    <h4 class="item-title">@post.Title</h4>
+                    <p class="item-body">@post.Body</p>
+                    <div class="item-actions">
+                        <button class="btn btn-sm btn-warning" @onclick="() => MostrarFormularioEditar(post)">
+                            ✏️ Editar
+                        </button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => ConfirmarEliminar(post)">
+                            🗑️ Eliminar
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- ── Confirmación de eliminación ───────────────────────── -->
+    @if (postAEliminar != null)
+    {
+        <div class="modal-overlay" @onclick="CancelarEliminacion">
+            <div class="modal modal-sm" @onclick:stopPropagation>
+                <div class="modal-header danger">
+                    <h3>Confirmar eliminación</h3>
+                </div>
+                <div class="modal-body">
+                    <p>¿Está seguro que desea eliminar el post <strong>#@postAEliminar.Id</strong>?</p>
+                    <p class="text-muted"><em>"@postAEliminar.Title"</em></p>
+                    <div class="http-info-inline">
+                        <span class="badge delete">DELETE</span>
+                        <code>/posts/@postAEliminar.Id</code>
+                        <span class="http-note">— Status esperado: 200 OK</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="CancelarEliminacion">Cancelar</button>
+                    <button class="btn btn-danger" @onclick="EliminarPost" disabled="@eliminando">
+                        @(eliminando ? "⏳ Eliminando..." : "🗑️ Eliminar")
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    // ── Estado ────────────────────────────────────────────────────────────────
+    private List<Post> posts = new();
+    private bool cargando = true;
+    private bool mostrarFormulario = false;
+    private bool modoEdicion = false;
+    private bool guardando = false;
+    private bool eliminando = false;
+    private Post postActual = new();
+    private Post? postAEliminar;
+    private string mensajeExito = string.Empty;
+    private string mensajeError = string.Empty;
+
+    // ── Ciclo de vida ─────────────────────────────────────────────────────────
+    protected override async Task OnInitializedAsync()
+    {
+        // GET /posts — Carga inicial de todos los posts
+        await CargarPosts();
+    }
+
+    // ─── GET /posts ───────────────────────────────────────────────────────────
+    private async Task CargarPosts()
+    {
+        cargando = true;
+        posts = await PostService.GetAllAsync();
+        cargando = false;
+    }
+
+    // ─── POST /posts ──────────────────────────────────────────────────────────
+    private void MostrarFormularioCrear()
+    {
+        postActual = new Post { UserId = 1 };
+        modoEdicion = false;
+        mostrarFormulario = true;
+        LimpiarMensajes();
+    }
+
+    // ─── PUT /posts/{id} ──────────────────────────────────────────────────────
+    private void MostrarFormularioEditar(Post post)
+    {
+        postActual = new Post
+        {
+            Id = post.Id,
+            UserId = post.UserId,
+            Title = post.Title,
+            Body = post.Body
+        };
+        modoEdicion = true;
+        mostrarFormulario = true;
+        LimpiarMensajes();
+    }
+
+    private async Task GuardarPost()
+    {
+        if (string.IsNullOrWhiteSpace(postActual.Title) || string.IsNullOrWhiteSpace(postActual.Body))
+        {
+            mensajeError = "El título y el contenido son obligatorios.";
+            return;
+        }
+
+        guardando = true;
+        LimpiarMensajes();
+
+        if (modoEdicion)
+        {
+            // PUT /posts/{id}
+            var resultado = await PostService.UpdateAsync(postActual.Id, postActual);
+            if (resultado != null)
+            {
+                mensajeExito = $"Post #{resultado.Id} actualizado correctamente. (PUT /posts/{resultado.Id} → 200 OK)";
+                var idx = posts.FindIndex(p => p.Id == resultado.Id);
+                if (idx >= 0) posts[idx] = resultado;
+            }
+            else
+            {
+                mensajeError = "Error al actualizar el post.";
+            }
+        }
+        else
+        {
+            // POST /posts
+            var resultado = await PostService.CreateAsync(postActual);
+            if (resultado != null)
+            {
+                mensajeExito = $"Post creado con ID #{resultado.Id}. (POST /posts → 201 Created)";
+                posts.Insert(0, resultado);
+            }
+            else
+            {
+                mensajeError = "Error al crear el post.";
+            }
+        }
+
+        guardando = false;
+        mostrarFormulario = false;
+    }
+
+    // ─── DELETE /posts/{id} ───────────────────────────────────────────────────
+    private void ConfirmarEliminar(Post post)
+    {
+        postAEliminar = post;
+        LimpiarMensajes();
+    }
+
+    private async Task EliminarPost()
+    {
+        if (postAEliminar == null) return;
+        eliminando = true;
+
+        // DELETE /posts/{id}
+        var ok = await PostService.DeleteAsync(postAEliminar.Id);
+        if (ok)
+        {
+            mensajeExito = $"Post #{postAEliminar.Id} eliminado correctamente. (DELETE /posts/{postAEliminar.Id} → 200 OK)";
+            posts.RemoveAll(p => p.Id == postAEliminar.Id);
+        }
+        else
+        {
+            mensajeError = "Error al eliminar el post.";
+        }
+
+        eliminando = false;
+        postAEliminar = null;
+    }
+
+    private void CancelarEliminacion() => postAEliminar = null;
+    private void CerrarFormulario() => mostrarFormulario = false;
+
+    private void LimpiarMensajes()
+    {
+        mensajeExito = string.Empty;
+        mensajeError = string.Empty;
+    }
+}

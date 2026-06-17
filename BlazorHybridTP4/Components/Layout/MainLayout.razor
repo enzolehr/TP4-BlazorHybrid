@@ -1,0 +1,47 @@
+@inherits LayoutComponentBase
+
+<div class="app-container">
+    <!-- ── Sidebar ──────────────────────────────────────────── -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <span class="sidebar-icon">🌐</span>
+            <div>
+                <h2>Blazor Hybrid</h2>
+                <small>Trabajo Práctico N° 4</small>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <p class="nav-section-title">JSONPlaceholder API</p>
+
+            <NavLink href="/" Match="NavLinkMatch.All" class="nav-link">
+                <span class="nav-icon">🏠</span>
+                <span>Inicio</span>
+            </NavLink>
+
+            <NavLink href="/posts" class="nav-link">
+                <span class="nav-icon">📝</span>
+                <span>Posts</span>
+            </NavLink>
+
+            <NavLink href="/users" class="nav-link">
+                <span class="nav-icon">👥</span>
+                <span>Usuarios</span>
+            </NavLink>
+
+            <NavLink href="/todos" class="nav-link">
+                <span class="nav-icon">✅</span>
+                <span>Tareas</span>
+            </NavLink>
+        </nav>
+
+        <div class="sidebar-footer">
+            <small>API: jsonplaceholder.typicode.com</small>
+        </div>
+    </aside>
+
+    <!-- ── Contenido principal ──────────────────────────────── -->
+    <main class="main-content">
+        @Body
+    </main>
+</div>

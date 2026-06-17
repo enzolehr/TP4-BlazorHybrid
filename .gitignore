@@ -1,0 +1,71 @@
+## ─── .gitignore para proyecto Blazor / .NET 8 ───────────────────────────────
+## Generado para BlazorHybridTP3 — Trabajo Práctico N° 3
+
+# ── Carpetas de compilación ───────────────────────────────────────────────────
+[Bb]in/
+[Oo]bj/
+
+# ── Archivos de Visual Studio ─────────────────────────────────────────────────
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.vcxproj.filters
+.vscode/
+*.code-workspace
+
+# ── Archivos de Rider (JetBrains) ─────────────────────────────────────────────
+.idea/
+*.sln.iml
+
+# ── NuGet ─────────────────────────────────────────────────────────────────────
+*.nupkg
+*.snupkg
+**/[Pp]ackages/
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# ── Blazor / ASP.NET Core ─────────────────────────────────────────────────────
+**/wwwroot/_framework/
+**/wwwroot/appsettings*.json
+
+# ── Archivos de sistema operativo ─────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Variables de entorno / secretos ───────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+secrets.json
+appsettings.Development.json
+
+# ── Covertura de tests ────────────────────────────────────────────────────────
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# ── Publicación ───────────────────────────────────────────────────────────────
+publish/
+PublishProfiles/
+
+# ── Temporales ────────────────────────────────────────────────────────────────
+*.tmp
+*.temp
+~$*

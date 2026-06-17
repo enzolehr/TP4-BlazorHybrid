@@ -1,0 +1,95 @@
+@page "/"
+@rendermode InteractiveServer
+
+<PageTitle>Inicio - Blazor Hybrid TP4</PageTitle>
+
+<div class="home-container">
+    <div class="home-header">
+        <h1>Trabajo Práctico N° 4</h1>
+        <p class="subtitle">Blazor Hybrid — Consumo de API REST con JSONPlaceholder</p>
+    </div>
+
+    <div class="info-banner">
+        <div class="info-icon">🔗</div>
+        <div>
+            <strong>API conectada:</strong> JSONPlaceholder —
+            <a href="https://jsonplaceholder.typicode.com" target="_blank">
+                https://jsonplaceholder.typicode.com
+            </a>
+        </div>
+    </div>
+
+    <div class="cards-grid">
+
+        <a href="/posts" class="resource-card posts">
+            <div class="card-icon">📝</div>
+            <h3>Posts</h3>
+            <p>Gestión completa de publicaciones. Operaciones GET, POST, PUT y DELETE sobre el endpoint <code>/posts</code>.</p>
+            <div class="card-endpoints">
+                <span class="badge get">GET</span>
+                <span class="badge post">POST</span>
+                <span class="badge put">PUT</span>
+                <span class="badge delete">DELETE</span>
+            </div>
+            <div class="card-url">/posts</div>
+        </a>
+
+        <a href="/users" class="resource-card users">
+            <div class="card-icon">👥</div>
+            <h3>Usuarios</h3>
+            <p>Administración de usuarios. Operaciones GET, POST, PUT y DELETE sobre el endpoint <code>/users</code>.</p>
+            <div class="card-endpoints">
+                <span class="badge get">GET</span>
+                <span class="badge post">POST</span>
+                <span class="badge put">PUT</span>
+                <span class="badge delete">DELETE</span>
+            </div>
+            <div class="card-url">/users</div>
+        </a>
+
+        <a href="/todos" class="resource-card todos">
+            <div class="card-icon">✅</div>
+            <h3>Tareas</h3>
+            <p>Control de tareas pendientes. Operaciones GET, POST, PUT y DELETE sobre el endpoint <code>/todos</code>.</p>
+            <div class="card-endpoints">
+                <span class="badge get">GET</span>
+                <span class="badge post">POST</span>
+                <span class="badge put">PUT</span>
+                <span class="badge delete">DELETE</span>
+            </div>
+            <div class="card-url">/todos</div>
+        </a>
+
+    </div>
+
+    <div class="endpoints-table-section">
+        <h2>Endpoints documentados</h2>
+        <table class="endpoints-table">
+            <thead>
+                <tr>
+                    <th>Método</th>
+                    <th>Endpoint</th>
+                    <th>Descripción</th>
+                    <th>Status esperado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td><span class="badge get">GET</span></td><td><code>/posts</code></td><td>Obtener todos los posts</td><td>200 OK</td></tr>
+                <tr><td><span class="badge get">GET</span></td><td><code>/posts/{id}</code></td><td>Obtener post por ID</td><td>200 OK / 404</td></tr>
+                <tr><td><span class="badge post">POST</span></td><td><code>/posts</code></td><td>Crear nuevo post</td><td>201 Created</td></tr>
+                <tr><td><span class="badge put">PUT</span></td><td><code>/posts/{id}</code></td><td>Actualizar post completo</td><td>200 OK</td></tr>
+                <tr><td><span class="badge delete">DELETE</span></td><td><code>/posts/{id}</code></td><td>Eliminar post</td><td>200 OK</td></tr>
+                <tr><td><span class="badge get">GET</span></td><td><code>/users</code></td><td>Obtener todos los usuarios</td><td>200 OK</td></tr>
+                <tr><td><span class="badge get">GET</span></td><td><code>/users/{id}</code></td><td>Obtener usuario por ID</td><td>200 OK / 404</td></tr>
+                <tr><td><span class="badge post">POST</span></td><td><code>/users</code></td><td>Crear nuevo usuario</td><td>201 Created</td></tr>
+                <tr><td><span class="badge put">PUT</span></td><td><code>/users/{id}</code></td><td>Actualizar usuario completo</td><td>200 OK</td></tr>
+                <tr><td><span class="badge delete">DELETE</span></td><td><code>/users/{id}</code></td><td>Eliminar usuario</td><td>200 OK</td></tr>
+                <tr><td><span class="badge get">GET</span></td><td><code>/todos</code></td><td>Obtener todas las tareas</td><td>200 OK</td></tr>
+                <tr><td><span class="badge get">GET</span></td><td><code>/todos/{id}</code></td><td>Obtener tarea por ID</td><td>200 OK / 404</td></tr>
+                <tr><td><span class="badge post">POST</span></td><td><code>/todos</code></td><td>Crear nueva tarea</td><td>201 Created</td></tr>
+                <tr><td><span class="badge put">PUT</span></td><td><code>/todos/{id}</code></td><td>Actualizar tarea completa</td><td>200 OK</td></tr>
+                <tr><td><span class="badge delete">DELETE</span></td><td><code>/todos/{id}</code></td><td>Eliminar tarea</td><td>200 OK</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
